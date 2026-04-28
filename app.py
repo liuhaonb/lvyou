@@ -49,7 +49,7 @@ def generate_tourism_data():
             autumn_visitors = int(np.random.uniform(60000, 600000) * (0.9 if np.random.random() > 0.5 else 1))
             winter_visitors = int(np.random.uniform(40000, 400000) * (0.7 if np.random.random() > 0.5 else 1))
             
-            avg_rating = round(np.random.uniform(3.5, 5.0), 1)
+            avg_rating = round(np.random.uniform(1.0, 5.0), 1)
             
             avg_consumption = int(np.random.uniform(200, 3000))
             
@@ -123,13 +123,13 @@ def main():
         help="筛选最佳游玩季节"
     )
     
-    min_rating = st.sidebar.slider(
-        "最低游客评分",
+    min_rating, max_rating = st.sidebar.slider(
+        "游客评分范围",
         min_value=1.0,
         max_value=5.0,
-        value=3.5,
+        value=(1.0, 5.0),
         step=0.1,
-        help="设置最低评分阈值"
+        help="选择游客评分范围（最低-最高）"
     )
     
     min_consumption, max_consumption = st.sidebar.slider(
@@ -148,7 +148,10 @@ def main():
     if selected_season != '全部':
         filtered_df = filtered_df[filtered_df['最佳游玩季节'] == selected_season]
     
-    filtered_df = filtered_df[filtered_df['游客评分'] >= min_rating]
+    filtered_df = filtered_df[
+        (filtered_df['游客评分'] >= min_rating) &
+        (filtered_df['游客评分'] <= max_rating)
+    ]
     
     filtered_df = filtered_df[
         (filtered_df['人均游玩消费'] >= min_consumption) &
@@ -179,10 +182,12 @@ def main():
     
     with col3:
         avg_rating = filtered_df['游客评分'].mean()
+        min_filtered_rating = filtered_df['游客评分'].min()
+        max_filtered_rating = filtered_df['游客评分'].max()
         st.metric(
             label="⭐ 平均游客评分",
             value=f"{avg_rating:.2f} 分",
-            delta=f"高于最低阈值 {avg_rating - min_rating:.1f} 分"
+            delta=f"范围 {min_filtered_rating:.1f}-{max_filtered_rating:.1f} 分"
         )
     
     with col4:
@@ -199,6 +204,7 @@ def main():
     
     with col_left:
         st.header("🔥 热度统计 - 热门景点 TOP5")
+        st.caption(f"💡 按热度评分排序，已筛选：游客评分 {min_rating:.1f}-{max_rating:.1f} 分")
         
         top5 = filtered_df.nlargest(5, '热度评分')
         
@@ -207,15 +213,17 @@ def main():
             x='热度评分',
             y='景点名称',
             orientation='h',
-            color='热度评分',
-            color_continuous_scale='Reds',
+            color='游客评分',
+            color_continuous_scale='RdYlGn',
+            range_color=[1.0, 5.0],
             text='热度评分',
             hover_data={
                 '所属地区': True,
                 '游客评分': True,
+                '热度评分': False,
                 '年度总人次': True
             },
-            title='热门景点 TOP5（按热度评分）'
+            title='热门景点 TOP5（按热度评分排序，颜色表示游客评分）'
         )
         
         fig_top5.update_layout(
